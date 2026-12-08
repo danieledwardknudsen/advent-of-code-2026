@@ -4,7 +4,7 @@ import { INPUT, SAMPLE_TEST_CASES } from "./testInput";
 class Day4Solution extends Solution<
   string[],
   number,
-  { debug?: boolean }
+  { debug?: boolean, singleBarcode?: boolean }
 > {
 
   private shortestRepeatingSubstring = (barcode: string) => {
@@ -47,13 +47,18 @@ class Day4Solution extends Solution<
   };
 
   parseInput(input: string): string[] {
-    return input.split("\n");
+    return input.split("\n").map(s => s.trim());
   }
   solution(
     input: string[],
-    opts: {} = {},
+    opts: { singleBarcode?: boolean, debug?: boolean } = {},
   ): number {
-    const patterns = input.map(barcode => this.shortestRepeatingSubstring(barcode));
+    let patterns: string[];
+    if (opts.singleBarcode) {
+      patterns = [this.shortestRepeatingSubstring(input.join(''))];
+    } else {
+      patterns = input.map(barcode => this.shortestRepeatingSubstring(barcode));
+    }
     this.debug("patterns", patterns)
     return patterns.reduce((prev, current) => prev + current.length, 0);
   }
@@ -64,7 +69,7 @@ class Day4Solution extends Solution<
   }[] = SAMPLE_TEST_CASES;
   realInput: string = INPUT;
   part1Opts: {} = {};
-  part2Opts: {} = {};
+  part2Opts: { singleBarcode: boolean } = { singleBarcode: true };
 }
 
 new Day4Solution().run();
