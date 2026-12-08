@@ -17,88 +17,59 @@ const isThereASquareAtDistanceN = (
   ].every((v) => v);
 };
 
-const debugWithHighlight = (
-  distance: number,
-  offset: number,
-  input: boolean[][],
-  highlightCoords: [number, number][],
-) => {
-  console.log(
-    `distance: ${distance}, offset: ${offset}\n` +
-      input
-        .map((r, rIdx) =>
-          r
-            .map((c, cIdx) => {
-              if (
-                highlightCoords.find(
-                  (currentCoords) =>
-                    currentCoords[0] === rIdx && currentCoords[1] === cIdx,
-                )
-              ) {
-                return `[${c ? "#" : "."}]`;
-              } else {
-                return c ? "#" : ".";
-              }
-            })
-            .join("\t"),
-        )
-        .join("\n"),
-  );
-  console.log("--------------");
-};
-
-const isThereASquareAtDistanceNWithRotation = (
-  currentCellCoordinates: [number, number],
-  allCells: boolean[][],
-  n: number,
-  debug?: boolean,
-): boolean => {
-  if (!allCells[currentCellCoordinates[0]]![currentCellCoordinates[1]]) {
-    return false;
-  }
-  let acc = 0;
-  // offset zero, distance 1:
-  // [0,0][0,1][1,0][1,1]
-  // offset one, distance 2:
-  // [0,0][0,2][2,0][2,2]
-  // offset one, distance: 2:
-  // [0,0][1,-1][1, 1][2, 0]
-  // max possible offset is distance - 1?
-  // offset 1, distance 3
-  // [0,0][2, -1]
-  // offset 2, distance 3
-
-  Array.from({ length: n }).forEach((_, offset) => {
-    const topCornerCoords = currentCellCoordinates;
-    const leftCorner: [number, number] = [
-      currentCellCoordinates[0]! + n - offset,
-      currentCellCoordinates[1]! - offset,
-    ];
-    const rightCorner: [number, number] = [
-      currentCellCoordinates[0] + offset,
-      currentCellCoordinates[1]! + n - offset,
-    ];
-    const bottomCorner: [number, number] = [
-      currentCellCoordinates[0]! + n + offset,
-      currentCellCoordinates[1]! + n + offset,
-    ];
-    if (debug) {
-      debugWithHighlight(n, offset, allCells, [
-        topCornerCoords,
-        leftCorner,
-        rightCorner,
-        bottomCorner,
-      ]);
-    }
-  });
-  return acc === 4;
-};
+type Point = [number, number];
+type Square = [Point, Point, Point, Point];
 
 class Day3Solution extends Solution<
   boolean[][],
   number,
   { rotation?: boolean; debug?: boolean }
 > {
+
+  isEqual = (point1: Point, point2: Point) =>
+    (point1[0] === point2[0]) && (point1[1] === point2[1]);
+
+
+  countSquaresWithRotation = (cells: boolean[][]) => {
+    const points: Point[] = [];
+    cells.forEach((row, ridx) => {
+      row.forEach((col, colIdx) => {
+        if (col) {
+          points.push([ridx, colIdx]);
+        }
+      });
+    });
+    this.debug("points", points);
+    const pairs = new Set<[Point, Point]>();
+    points.forEach(point1 => {
+      points.forEach(point2 => {
+        if (point1 !== point2 && !pairs.has([point2, point1])) {
+          pairs.add([point1, point2]);
+        }
+      })
+    });
+    this.debug("pairs", pairs);
+    const squares: Square[] = [];
+    pairs.forEach(([p, q]) => {
+      const [py, px] = p;
+      const [qy, qx] = q;
+      const r: Point = [py + (qx - px), px - (qy - py)];
+      const s: Point = [qy + (qx - px), qx - (qy - py)];
+      const square: Square = [p, q, r, s];
+      const squareSorted: Square = square.sort(([ax, ay], [bx, by]) => ax - bx || ay - by);
+      const rExists = points.find(p => p[0] === r[0] && p[1] === r[1]);
+      const sExists = points.find(p => p[0] === s[0] && p[1] === s[1]);
+      const squareAlreadyCounted = squares.find(existingSquare => existingSquare.every((point, idx) => {
+        return this.isEqual(square[idx]!, point);
+      }));
+      if (rExists && sExists) {
+        if (!squareAlreadyCounted) {
+          squares.push(squareSorted);
+        }
+      }
+    })
+    return squares.length;
+  }
   parseInput(input: string): boolean[][] {
     return input.split("\n").map((s) => [...s].map((c) => c === "#"));
   }
@@ -109,6 +80,9 @@ class Day3Solution extends Solution<
       debug: false,
     },
   ): number {
+    if (opts.rotation) {
+      return this.countSquaresWithRotation(input);
+    }
     let acc = 0;
     Array.from({ length: input.length }).forEach((_, rowIdx) => {
       Array.from({ length: input[rowIdx]!.length }).forEach((_, colIdx) => {
@@ -123,14 +97,7 @@ class Day3Solution extends Solution<
           if (distance === 0) {
             return;
           }
-          const square = opts.rotation
-            ? isThereASquareAtDistanceNWithRotation(
-                [rowIdx, colIdx],
-                input,
-                distance,
-                opts.debug,
-              )
-            : isThereASquareAtDistanceN(remainingCells, distance);
+          const square = isThereASquareAtDistanceN(remainingCells, distance);
           if (square) {
             acc++;
           }
