@@ -1,14 +1,15 @@
-import { range } from "./array";
 import { assertEqual } from "./assert";
+
+export type TestCase<OutputShape, Opts> = {
+  input: string;
+  expectedOutput: OutputShape;
+  opts: Opts;
+};
 
 abstract class Solution<InputShape, OutputShape, Opts> {
   abstract parseInput(input: string): InputShape;
   abstract solution(input: InputShape, opts: Opts): OutputShape;
-  abstract sampleTests: {
-    input: string;
-    expectedOutput: OutputShape;
-    opts: Opts;
-  }[];
+  abstract sampleTests: TestCase<OutputShape, Opts>[];
   abstract realInput: string;
   abstract part1Opts: Opts;
   abstract part2Opts: Opts;
