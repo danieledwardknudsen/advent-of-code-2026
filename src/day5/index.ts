@@ -1,21 +1,6 @@
 import Solution from "../lib/Solution";
 import { INPUT, SAMPLE_TEST_CASES } from "./testInput";
 
-const chooseNPermuations = <T>(arr: T[], n: number): T[][] => {
-  if (n === 0) {
-    return [[]];
-  }
-  if (n > arr.length) {
-    return [[]];
-  }
-  return arr.flatMap((item) => {
-    return chooseNPermuations(arr, n - 1).map((permutation) => [
-      item,
-      ...permutation,
-    ]);
-  });
-};
-
 type Button =
   | {
       type: "add";
@@ -44,7 +29,7 @@ type Button =
 class Day5Solution extends Solution<
   Button[],
   number,
-  { debug?: boolean; numberOfButtonsPressed: number }
+  { debug?: boolean; numberOfButtonsPressed: number | "all" }
 > {
   parseInput(input: string): Button[] {
     const strings = input
@@ -110,12 +95,13 @@ class Day5Solution extends Solution<
       case "replace":
         if (currentValue === 0) {
           newValue = button.new;
+        } else {
+          const replaced = currentValueString.replaceAll(
+            button.old.toString(),
+            button.new.toString(),
+          );
+          newValue = parseInt(replaced);
         }
-        const replaced = currentValueString.replaceAll(
-          button.old.toString(),
-          button.new.toString(),
-        );
-        newValue = parseInt(replaced);
         break;
       case "oct":
         newValue = parseInt(currentValue.toString(8));
@@ -130,36 +116,51 @@ class Day5Solution extends Solution<
 
   solution(
     input: Button[],
-    opts: { debug?: boolean; numberOfButtonsPressed: number },
+    opts: { debug?: boolean; numberOfButtonsPressed: number | "all" },
   ): number {
     this.debug("buttons", { input });
-    const permutations = chooseNPermuations(input, opts.numberOfButtonsPressed);
-    this.debug("permutations", { permutations });
     const visitedNumbers = new Set<number>([0]);
-    permutations.forEach((buttons) => {
-      return buttons.reduce((acc, nextButton) => {
-        const newNumber = this.applyOperator(acc, nextButton);
-        this.debug("apply", {
-          previousValue: acc,
-          newNumber,
-          button: nextButton,
+    let displayValues = new Set<number>();
+    displayValues.add(0);
+    visitedNumbers.add(0);
+    let rounds = 0;
+    while (true) {
+      let newDisplayValues = new Set<number>();
+      displayValues.forEach((dv) => {
+        input.forEach((b) => {
+          const result = this.applyOperator(dv, b);
+          if (!visitedNumbers.has(result)) {
+            newDisplayValues.add(result);
+            visitedNumbers.add(result);
+          }
         });
-        visitedNumbers.add(newNumber);
-        return newNumber;
-      }, 0);
-    });
+      });
+      if (newDisplayValues.size === 0) {
+        break;
+      }
+      displayValues = newDisplayValues;
+      rounds++;
+      if (
+        opts.numberOfButtonsPressed !== "all" &&
+        rounds >= opts.numberOfButtonsPressed
+      ) {
+        break;
+      }
+    }
     this.debug("visitedNumbers", { visitedNumbers });
     return [...visitedNumbers].reduce((acc, next) => acc + next, 0);
   }
   sampleTests: {
     input: string;
     expectedOutput: number;
-    opts: { numberOfButtonsPressed: number };
+    opts: { numberOfButtonsPressed: number | "all" };
   }[] = SAMPLE_TEST_CASES;
   realInput: string = INPUT;
-  part1Opts: { numberOfButtonsPressed: number } = { numberOfButtonsPressed: 3 };
-  part2Opts: { numberOfButtonsPressed: number } = {
+  part1Opts: { numberOfButtonsPressed: number | "all" } = {
     numberOfButtonsPressed: 3,
+  };
+  part2Opts: { numberOfButtonsPressed: number | "all" } = {
+    numberOfButtonsPressed: "all",
   };
 }
 
